@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이항분포 통계 계산기</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+        .input-group {
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        #result {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            display: none;
+        }
+        .result-line {
+            margin: 10px 0;
+            font-size: 15px;
+            line-height: 1.8;
+            color: #333;
+        }
+        .ci-highlight {
+            background: linear-gradient(120deg, #ffeaa7 0%, #fdcb6e 100%);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 700;
+            color: #2d3436;
+        }
+        .model-x {
+            color: #2196F3;
+            font-weight: 600;
+        }
+        .model-y {
+            color: #FF9800;
+            font-weight: 600;
+        }
+        .test-result {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid #e0e0e0;
+        }
+        .significant {
+            color: #4CAF50;
+            font-weight: 700;
+        }
+        .not-significant {
+            color: #f44336;
+            font-weight: 700;
+        }
+        .divider {
+            height: 1px;
+            background: #e0e0e0;
+            margin: 20px 0;
+        }
+        .copy-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .copy-text {
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            font-weight: 600;
+            color: #2e7d32;
+            flex: 1;
+            min-width: 0;
+            word-break: break-all;
+        }
+        .copy-btn {
+            padding: 8px 16px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+        .copy-btn:hover {
+            background: #45a049;
+        }
+        .copy-btn:active {
+            background: #3d8b40;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 이항분포 통계 계산기</h1>
+        
+        <div class="input-group">
+            <label>모델 X, 모델 Y 성공 횟수 (쉼표로 구분)</label>
+            <input type="text" id="success_counts" value="66,12" placeholder="예: 66,12">
+        </div>
+        
+        <div class="input-group">
+            <label>총 시행 횟수</label>
+            <input type="number" id="n_trials" value="100" min="1">
+        </div>
+        
+        <button onclick="calculate()">계산하기</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function calculate() {
+            const successCounts = document.getElementById('success_counts').value;
+            const n_trials = document.getElementById('n_trials').value;
+            
+            // 쉼표로 분리
+            const counts = successCounts.split(',').map(s => s.trim());
+            if (counts.length !== 2) {
+                alert('두 개의 숫자를 쉼표로 구분해서 입력하세요 (예: 66,12)');
+                return;
+            }
+            
+            const x_success = parseInt(counts[0]);
+            const y_success = parseInt(counts[1]);
+            
+            if (isNaN(x_success) || isNaN(y_success)) {
+                alert('올바른 숫자를 입력하세요');
+                return;
+            }
+            
+            const response = await fetch('/calculate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    x_success: x_success,
+                    y_success: y_success,
+                    n_trials: n_trials
+                })
+            });
+            
+            const data = await response.json();
+            
+            const resultDiv = document.getElementById('result');
+            const significance = data.test.significant ? 
+                '<span class="significant">✓ 유의함 (p<0.05)</span>' : 
+                '<span class="not-significant">✗ 유의하지 않음</span>';
+            
+            const significanceText = data.test.significant ? '유의함' : '유의하지 않음';
+            const testText = `z=${data.test.z_statistic.toFixed(3)}, p=${data.test.p_value.toFixed(4)}, ${significanceText}`;
+            const ciText = `[${data.x.ci_lower.toFixed(2)}-${data.x.ci_upper.toFixed(2)}], [${data.y.ci_lower.toFixed(2)}-${data.y.ci_upper.toFixed(2)}]`;
+            
+            resultDiv.innerHTML = `
+                <div class="result-line">
+                    <span class="model-x">모델 X</span>: ${data.x.success_count}/${data.x.n_trials} = ${data.x.success_rate.toFixed(1)}%<br>
+                    <span class="ci-highlight">95% CI = [${data.x.ci_lower.toFixed(2)}%, ${data.x.ci_upper.toFixed(2)}%]</span>, 
+                    σ=${data.x.std_dev.toFixed(2)}
+                </div>
+                
+                <div class="result-line">
+                    <span class="model-y">모델 Y</span>: ${data.y.success_count}/${data.y.n_trials} = ${data.y.success_rate.toFixed(1)}%<br>
+                    <span class="ci-highlight">95% CI = [${data.y.ci_lower.toFixed(2)}%, ${data.y.ci_upper.toFixed(2)}%]</span>, 
+                    σ=${data.y.std_dev.toFixed(2)}
+                </div>
+                
+                <div class="test-result">
+                    <div class="result-line">
+                        <strong>가설검정 (X > Y)</strong>: z=${data.test.z_statistic.toFixed(3)}, 
+                        p=${data.test.p_value.toFixed(4)} ${significance}
+                    </div>
+                </div>
+                
+                <div class="copy-section">
+                    <span class="copy-text">${ciText}</span>
+                    <button class="copy-btn" onclick="copyToClipboard('${ciText}')">복사</button>
+                </div>
+            `;
+            
+            resultDiv.style.display = 'block';
+            
+            // 자동으로 가설검정 결과 복사
+            navigator.clipboard.writeText(testText);
+        }
+        
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                // 복사 완료 피드백
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✓ 복사됨';
+                btn.style.background = '#2e7d32';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.style.background = '#4CAF50';
+                }, 1500);
+            });
+        }
+        
+        // Enter 키로도 계산 가능하게
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    calculate();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
